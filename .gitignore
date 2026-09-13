@@ -55,6 +55,7 @@ Knowledge/Test_result/gen_result*.jsonl
 Knowledge/Test_result/answerability.jsonl
 Knowledge/Test_result/badcases.jsonl
 Knowledge/Test_result/stress_result*.jsonl
+Knowledge/Test_result/stress_*.json
 Knowledge/RAG_test_file/import os.py
 Knowledge/answerability.jsonl
 
@@ -63,3 +64,9 @@ Knowledge/answerability.jsonl
 Knowledge/venv/
 Knowledge/__pycache__/
 Knowledge/**/*.pyc
+
+### 农业 Agent 子项目 (独立项目, 未来会剪切出去; 与主仓库无关) ###
+agri-agent/
+
+### AI 编码工具的项目数据目录 (本地数据, 不入库) ###
+.codebuddy/

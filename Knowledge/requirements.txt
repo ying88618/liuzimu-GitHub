@@ -18,3 +18,4 @@ mcp<2
 mcp[cli]
 rank_bm25
 jieba
+mammoth

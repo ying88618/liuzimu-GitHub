@@ -1,4 +1,3 @@
-# bulk_ingest.py — python bulk_ingest.py
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -6,16 +5,16 @@ import asyncio
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()  # 和 RAG_QA.py 相同的加载方式
+load_dotenv()  
 
 from KnowledgeBase.loaders import parse_bytes
 from KnowledgeBase.vectorstore import store_chunks
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-SRC_DIR = r"E:\RAG_test"   # ← 改成你的文档文件夹
-COLLECTION = "kb_default"       # ← 实验A新库, 千万别写 kb_default
-CHUNK_SIZE = 400                 # 实验A; baseline 是 400
-OVERLAP = 120                     # 实验A; baseline 是 120
+SRC_DIR = r"E:\RAG_test"   
+COLLECTION = "kb_default"       
+CHUNK_SIZE = 400                
+OVERLAP = 120                     
 
 EXT_TYPE = {".pdf": "pdf", ".docx": "docx", ".md": "md", ".txt": "txt"}
 

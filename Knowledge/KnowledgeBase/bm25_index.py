@@ -6,7 +6,11 @@ import jieba
 from pymilvus import MilvusClient
 from rank_bm25 import BM25Okapi
 
-_MILVUS_URL = os.getenv("MILVUS_URI", "https://localhost:19530")
+_MILVUS_URL = os.getenv("MILVUS_URI", "http://localhost:19530")
+
+# 各库的来源字段命名可能不一致(有的写 file_name, 有的写 source_file), 按 collection
+# 实际 schema 动态探测: 有则透传, 无则跳过, 避免"字段不存在"报错
+_META_FIELDS = ("file_name", "source_file", "doc_id")
 
 
 def tokenize(text: str) -> list[str]:
@@ -19,22 +23,42 @@ def tokenize(text: str) -> list[str]:
 
 
 def _load_all_chunks(collection_name: str) -> list[dict]:
-    """从Milvus拉chunk"""
+    """从Milvus拉全量chunk; 输出字段按 collection 实际 schema 动态探测, 避免字段不存在报错"""
     client = MilvusClient(uri=_MILVUS_URL)
-    rows = client.query(
-        collection_name=collection_name,
-        filter="",
-        output_fields=["text", "doc_id", "file_name"],
-        limit=5000,
-    )
-    return [
-        {
-            "content": r.get("text", ""),
-            "file_name": r.get("file_name", "未知"),
-            "doc_id": r.get("doc_id"),
-        }
-        for r in rows
-    ]
+    desc = client.describe_collection(collection_name)
+    available = {f["name"] for f in desc.get("fields", [])}
+    out_fields = ["text"] + [f for f in _META_FIELDS if f in available]
+
+    client.load_collection(collection_name)
+    # Milvus query 单次上限 16384; 分页拉取以覆盖大库
+    rows: list[dict] = []
+    page = 16384
+    offset = 0
+    while True:
+        batch = client.query(
+            collection_name=collection_name,
+            filter="",
+            output_fields=out_fields,
+            limit=page,
+            offset=offset,
+        )
+        rows.extend(batch)
+        if len(batch) < page:
+            break
+        offset += page
+
+    chunks = []
+    for r in rows:
+        src = r.get("file_name") or r.get("source_file") or "未知"
+        chunks.append(
+            {
+                **{k: r.get(k) for k in _META_FIELDS if k in available},
+                "content": r.get("text", ""),
+                "file_name": src,
+                "source_file": src,
+            }
+        )
+    return chunks
 
 
 class Bm25Index:
